@@ -1,0 +1,865 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Library</title>
+<style>
+:root{
+  --bg:#f6f6f4; --panel:#ffffff; --ink:#1c1c1a; --muted:#6b6b66; --line:#e2e1dc; --hover:#f0efea;
+  --accent:#2f5fd0; --accent-ink:#fff;
+  --ok:#1f8a4c; --ok-bg:#e4f4ea; --warn:#9a6a00; --warn-bg:#fbf1d6; --bad:#b3261e; --bad-bg:#fbe3e1;
+  --info:#3b5bab; --info-bg:#e5ebf8; --grey-bg:#ecebe7;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#141413; --panel:#1d1d1b; --ink:#ecebe6; --muted:#9b9a94; --line:#2f2f2c; --hover:#262624;
+    --accent:#7aa2ff; --accent-ink:#0d1324;
+    --ok:#6fd39a; --ok-bg:#16301f; --warn:#e7c060; --warn-bg:#352a0f; --bad:#ff8a80; --bad-bg:#3a1714;
+    --info:#9db4f0; --info-bg:#1b2440; --grey-bg:#2a2a27;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}
+header{display:flex;align-items:center;gap:20px;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--panel);position:sticky;top:0;z-index:5}
+header h1{font-size:16px;margin:0;font-weight:650}
+nav{display:flex;gap:4px}
+nav button{background:none;border:0;padding:7px 12px;border-radius:7px;color:var(--muted);font:inherit;cursor:pointer}
+nav button.on{background:var(--hover);color:var(--ink);font-weight:600}
+.b.p .count{background:rgba(255,255,255,.25);color:inherit}
+.count{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:var(--grey-bg);font-size:12px;margin-left:4px;text-align:center}
+.spacer{flex:1}
+.muted{color:var(--muted)}
+.small{font-size:12px}
+main{padding:0}
+.view{display:none}
+.view.on{display:flex}
+#lib{height:calc(100vh - 53px)}
+aside.filters{width:250px;flex:none;overflow:auto;border-right:1px solid var(--line);padding:12px 14px;background:var(--panel)}
+aside h3{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:16px 0 6px}
+aside h3:first-child{margin-top:0}
+label.ck{display:flex;align-items:center;gap:7px;padding:2px 0;cursor:pointer}
+label.ck .n{margin-left:auto;color:var(--muted);font-size:12px}
+input[type=text],input[type=number],select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:6px 8px;width:100%}
+input[type=number]{width:70px}
+.styles{max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:7px;padding:4px 8px;margin-top:6px}
+.content{flex:1;display:flex;flex-direction:column;min-width:0}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--panel)}
+.toolbar select{width:auto}
+button.b{font:inherit;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:6px 11px;border-radius:7px;cursor:pointer;white-space:nowrap}
+button.b:hover{background:var(--hover)}
+button.p{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+button.p:hover{filter:brightness(1.08);background:var(--accent)}
+button.b:disabled{opacity:.45;cursor:default}
+.tablewrap{flex:1;overflow:auto}
+table{border-collapse:collapse;width:100%}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:260px}
+th{position:sticky;top:0;background:var(--panel);font-size:12px;color:var(--muted);font-weight:600;cursor:pointer;user-select:none;z-index:1}
+th.sorted{color:var(--ink)}
+table.fixed{table-layout:fixed}
+table.fixed th,table.fixed td{max-width:none;box-sizing:border-box}
+.rz{position:absolute;right:0;top:0;bottom:0;width:8px;cursor:col-resize;z-index:2}
+.rz::after{content:"";position:absolute;right:3px;top:25%;bottom:25%;width:1px;background:var(--line)}
+.rz:hover::after,.rz.on::after{background:var(--accent);width:2px;top:0;bottom:0}
+body.resizing,body.resizing *{cursor:col-resize!important;user-select:none!important}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:var(--hover)}
+tbody tr.sel{background:var(--info-bg)}
+td.num{text-align:right;font-variant-numeric:tabular-nums}
+.badge{display:inline-block;padding:1px 7px;border-radius:9px;font-size:12px;font-weight:550}
+.ok{background:var(--ok-bg);color:var(--ok)} .warn{background:var(--warn-bg);color:var(--warn)}
+.bad{background:var(--bad-bg);color:var(--bad)} .info{background:var(--info-bg);color:var(--info)}
+.grey{background:var(--grey-bg);color:var(--muted)}
+#drawer{width:380px;flex:none;border-left:1px solid var(--line);background:var(--panel);overflow:auto;padding:14px 16px;display:none}
+#drawer.on{display:block}
+#drawer h2{font-size:15px;margin:0 0 2px}
+#drawer dl{display:grid;grid-template-columns:110px 1fr;gap:4px 10px;margin:12px 0}
+#drawer dt{color:var(--muted)} #drawer dd{margin:0;word-break:break-word}
+.problems{margin:8px 0;padding-left:18px} .problems li{margin:3px 0}
+svg.curve{width:100%;height:120px;background:var(--bg);border-radius:8px;border:1px solid var(--line)}
+.more{padding:10px 14px}
+/* playlists */
+#pls{height:calc(100vh - 53px)}
+.pllist{width:260px;flex:none;border-right:1px solid var(--line);background:var(--panel);overflow:auto;padding:12px}
+.pl{padding:7px 9px;border-radius:7px;cursor:pointer;display:flex;gap:6px;align-items:center}
+.pl:hover{background:var(--hover)} .pl.on{background:var(--info-bg)}
+.pl input{width:auto}
+.notice{margin:10px 14px;padding:10px 12px;border-radius:8px;background:var(--info-bg);color:var(--info);display:none}
+.notice.on{display:block}
+.notice.err{background:var(--bad-bg);color:var(--bad)}
+/* review */
+#rev{flex-direction:column;height:calc(100vh - 53px)}
+.cards{overflow:auto;padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.card .top{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.card .name{font-weight:600}
+.card .arrow{color:var(--muted)}
+.card .cands{margin:8px 0 0;display:flex;flex-direction:column;gap:4px}
+.cand{display:flex;gap:8px;align-items:center}
+.cand .why{color:var(--muted);font-size:12px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.row input[type=text]{width:260px}
+a{color:var(--accent)}
+.scanwrap{padding:16px;display:flex;flex-direction:column;gap:14px;max-width:820px;width:100%;overflow:auto;height:calc(100vh - 53px)}
+.scanwrap h2{font-size:15px;margin:0 0 4px}
+.scanwrap .row input[type=text]{flex:1;width:auto}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.chip{font:inherit;font-size:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:12px;padding:3px 10px;cursor:pointer}
+.chip:hover{background:var(--hover)}
+.bar{height:10px;background:var(--grey-bg);border-radius:6px;overflow:hidden;margin-top:12px}
+.bar span{display:block;height:100%;width:0;background:var(--accent);transition:width .4s}
+pre{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px;max-height:260px;overflow:auto;font-size:11px;white-space:pre-wrap}
+.jobpill{display:none;align-items:center;gap:8px;font:inherit;font-size:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:14px;padding:4px 10px;cursor:pointer}
+.jobpill.on{display:flex}
+.jobpill .mini{width:60px;height:6px;background:var(--grey-bg);border-radius:4px;overflow:hidden}
+.jobpill .mini span{display:block;height:100%;width:0;background:var(--accent)}
+.empty{padding:40px;text-align:center;color:var(--muted)}
+@media (max-width: 900px){
+  aside.filters{display:none} #drawer{position:fixed;right:0;top:53px;bottom:0;width:100%;z-index:6}
+}
+/* key / energy / player */
+.key{display:inline-block;min-width:30px;text-align:center;padding:1px 5px;border-radius:6px;font-size:12px;font-weight:650;font-variant-numeric:tabular-nums;background:var(--grey-bg)}
+.key.det{opacity:.75;font-style:italic}
+.en{display:inline-flex;gap:1px;vertical-align:middle}.en i{width:3px;height:10px;background:var(--line);border-radius:1px}.en i.on{background:var(--accent)}
+td.pb{width:30px;padding:2px 4px}
+.play{width:24px;height:24px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;font-size:10px;line-height:22px;padding:0;text-align:center}
+.play:hover{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+tr.playing td{background:var(--ok-bg)} tr.playing .play{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+#player{position:fixed;left:0;right:0;bottom:0;height:58px;background:var(--panel);border-top:1px solid var(--line);display:none;align-items:center;gap:12px;padding:0 16px;z-index:8}
+body.hasplayer #player{display:flex}
+body.hasplayer #lib{height:calc(100vh - 53px - 58px)}
+body.hasplayer #drawer{padding-bottom:70px}
+#player .pp{width:36px;height:36px;font-size:14px;line-height:34px}
+#targetwrap{white-space:nowrap}
+#cdjsel{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:3px 6px;margin-left:4px}
+#pl-title{min-width:0;flex:0 1 300px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#pl-seek{flex:1;position:relative;height:28px;cursor:pointer;border-radius:6px;background:var(--hover);overflow:hidden}
+#pl-seek svg{position:absolute;inset:0;width:100%;height:100%}
+#pl-pos{position:absolute;top:0;bottom:0;width:2px;background:var(--accent);left:0}
+#pl-time{font-variant-numeric:tabular-nums;color:var(--muted);font-size:12px;white-space:nowrap}
+.wave{width:100%;height:70px;display:block;cursor:pointer;border-radius:6px;background:var(--hover)}
+.curve{cursor:pointer}
+.seekhint{font-size:11px;color:var(--muted)}
+</style>
+</head>
+<body>
+<header>
+  <h1>Library</h1>
+  <nav>
+    <button data-v="scan">Scan</button>
+    <button data-v="lib" class="on">Tracks</button>
+    <button data-v="pls">Playlists <span class="count" id="c-pls">0</span></button>
+    <button data-v="rev">Discogs review <span class="count" id="c-rev">0</span></button>
+  </nav>
+  <div class="spacer"></div>
+  <button class="jobpill" id="jobpill" title="Show progress"><span id="jp-text"></span><span class="mini"><span id="jp-bar"></span></span></button>
+  <label class="muted small" id="targetwrap" title="The player you'll play on. Club-ready is worked out for this player. Changing it doesn't need a rescan.">Target player: <select id="cdjsel"></select></label><span id="target" hidden></span>
+  <button class="b" id="quit" title="Stop the app (your library and playlists are saved)">Quit app</button>
+</header>
+<main>
+<!-- ============ SCAN ============ -->
+<section class="view" id="scan">
+  <div class="scanwrap">
+    <div class="notice err" id="toolsnote"></div>
+    <div class="card">
+      <h2>1 · Check tracks and measure tempo drift</h2>
+      <p class="muted">Finds what's club-ready on your CDJ, how steady each track's tempo is, and its key (Camelot), energy, intro/outro, vocals and artwork. <strong>Only reads your files</strong>: nothing is moved, renamed or changed. Re-scans only look at new or changed files, so they're quick.</p>
+      <div class="row"><input type="text" id="sc-folder" placeholder="/Volumes/MyUSB"><button class="b" data-pick="sc-folder">Choose folder…</button></div>
+      <div class="chips" data-for="sc-folder"></div>
+      <label class="ck"><input type="checkbox" id="sc-drift" checked> Also measure tempo drift (takes about twice as long)</label>
+      <div class="row"><button class="b p" id="sc-go">Scan folder</button></div>
+    </div>
+    <div class="card">
+      <h2>2 · Discogs IDs and styles</h2>
+      <p class="muted">Stores each release's Discogs ID, styles, label and year in the app. <strong>Nothing is renamed.</strong> You verify the matches in the Discogs review tab.</p>
+      <div class="row"><input type="text" id="dg-folder" placeholder="/Volumes/MyUSB"><button class="b" data-pick="dg-folder">Choose folder…</button></div>
+      <div class="chips" data-for="dg-folder"></div>
+      <label class="ck" id="dg-usb-wrap"><input type="checkbox" id="dg-usb" checked> Use my reviewed USB IDs (dry_run_results_usb.csv, read only, counted as verified)</label>
+      <label class="ck"><input type="checkbox" id="dg-search" checked> Search Discogs for releases that still have no ID</label>
+      <div class="row"><button class="b p" id="dg-go">Run Discogs pass</button></div>
+    </div>
+    <div class="card" id="jobcard" style="display:none">
+      <div class="row" style="margin:0;justify-content:space-between"><h2 id="jc-title" style="margin:0"></h2><button class="b" id="jc-cancel">Cancel</button></div>
+      <div class="bar"><span id="jc-bar"></span></div>
+      <div class="row" style="margin-top:6px"><span id="jc-status"></span><span class="spacer"></span><span class="muted small" id="jc-eta"></span></div>
+      <div class="muted small" id="jc-stage"></div>
+      <details><summary class="muted small">Details</summary><pre id="jc-log"></pre></details>
+    </div>
+    <div class="notice" id="scnote" style="margin:0"></div>
+  </div>
+</section>
+
+<!-- ============ TRACKS ============ -->
+<section class="view on" id="lib">
+  <aside class="filters">
+    <div style="display:flex;gap:8px;align-items:center;justify-content:space-between"><h3 style="margin:0">Search</h3><button class="b" id="reset" title="Clear every filter (your choices are otherwise remembered)">Reset filters</button></div>
+    <input type="text" id="q" placeholder="artist, title, label, release…">
+    <h3>Style <span class="muted" style="text-transform:none;letter-spacing:0">(any of)</span></h3>
+    <input type="text" id="stq" placeholder="find a style">
+    <div class="styles" id="f-style"></div>
+    <h3>Key <span class="muted" style="text-transform:none;letter-spacing:0">(Camelot)</span></h3>
+    <select id="f-key"><option value="">Any key</option></select>
+    <label class="ck small"><input type="checkbox" id="f-keymix" checked> Include keys that mix with it (±1, A/B)</label>
+    <h3>BPM</h3>
+    <div style="display:flex;gap:6px;align-items:center"><input type="number" id="bmin" placeholder="min"> – <input type="number" id="bmax" placeholder="max"></div>
+    <h3>Energy</h3>
+    <div style="display:flex;gap:6px;align-items:center"><input type="number" id="emin" min="1" max="10" placeholder="min"> – <input type="number" id="emax" min="1" max="10" placeholder="max"></div>
+    <h3>Club-ready</h3>
+    <div id="f-club"></div>
+    <h3>Tempo drift</h3>
+    <div id="f-drift"></div>
+    <h3>Vocals <span class="muted" style="text-transform:none;letter-spacing:0">(a rough guess)</span></h3>
+    <div id="f-vocal"></div>
+    <h3>Format</h3>
+    <div id="f-fmt"></div>
+    <h3>Discogs</h3>
+    <label class="ck"><input type="checkbox" id="f-verified"> Verified releases only</label>
+    <h3>Artwork</h3>
+    <div id="f-art"></div>
+  </aside>
+  <div class="content">
+    <div class="toolbar">
+      <span id="shown" class="muted"></span>
+      <button class="b" id="selall">Select all shown</button>
+      <button class="b" id="selnone">Clear selection</button>
+      <span class="spacer"></span>
+      <select id="addto"><option value="">Add selected to…</option></select>
+      <button class="b" id="addbtn">Add</button>
+      <button class="b p" id="newpl">New playlist from selection</button>
+      <button class="b" id="setstyle" title="Give the ticked tracks a style (for purchases Discogs doesn't know)">Set style for selected…</button>
+      <button class="b" id="bystyle" title="One playlist per style from the tracks currently shown">Export shown by style</button>
+    </div>
+    <div class="notice" id="libnote"></div>
+    <div class="tablewrap">
+      <table id="tt"><thead><tr>
+        <th style="width:28px"><input type="checkbox" id="hdrck"></th><th style="width:30px"></th>
+        <th data-k="artist">Artist</th><th data-k="title">Title</th><th data-k="release_name">Release</th>
+        <th data-k="styles">Style</th><th data-k="bpm" class="num">BPM</th><th data-k="key_sort">Key</th><th data-k="energy">Energy</th><th data-k="grid_off_ms">Tempo</th>
+        <th data-k="club">Club</th><th data-k="format">Format</th><th data-k="duration_s" class="num">Time</th>
+      </tr></thead><tbody></tbody></table>
+      <div class="more" id="more"></div>
+    </div>
+  </div>
+  <div id="drawer"></div>
+</section>
+
+<!-- ============ PLAYLISTS ============ -->
+<section class="view" id="pls">
+  <div class="pllist">
+    <div class="row" style="margin:0 0 10px"><button class="b" id="pl-all">Tick all</button><button class="b" id="pl-none">Untick</button></div>
+    <div id="pl-items"></div>
+    <div class="row">
+      <label class="ck small"><input type="checkbox" id="pl-comments"> Put tempo/check notes in rekordbox Comments</label>
+      <label class="ck small"><input type="checkbox" id="pl-cues"> Add memory cues: first downbeat, intro end, outro start (rough guesses)</label>
+    </div>
+    <div class="row"><button class="b p" id="pl-export">Export ticked to rekordbox XML</button></div>
+  </div>
+  <div class="content">
+    <div class="toolbar">
+      <strong id="pl-name">Pick a playlist</strong>
+      <span class="muted" id="pl-info"></span>
+      <span class="spacer"></span>
+      <button class="b" id="pl-up">Move up</button><button class="b" id="pl-down">Move down</button>
+      <button class="b" id="pl-remove">Remove selected</button>
+      <button class="b" id="pl-rename">Rename</button><button class="b" id="pl-delete">Delete</button>
+    </div>
+    <div class="notice" id="plnote"></div>
+    <div class="tablewrap">
+      <table id="pt"><thead><tr><th style="width:28px"></th><th>#</th><th>Artist</th><th>Title</th><th>Release</th><th class="num">BPM</th><th>Tempo</th><th>Club</th><th>Format</th></tr></thead><tbody></tbody></table>
+    </div>
+  </div>
+</section>
+
+<!-- ============ REVIEW ============ -->
+<section class="view" id="rev">
+  <div class="toolbar">
+    <div id="rv-tabs" style="display:flex;gap:4px"></div>
+    <span class="spacer"></span>
+    <input type="text" id="rv-q" placeholder="filter by name" style="width:220px">
+    <button class="b" id="rv-bulk" title="Verify every 'matched' release shown with confidence at or above 90">Verify all shown ≥ 90%</button>
+  </div>
+  <div class="notice" id="rvnote"></div>
+  <div class="cards" id="rv-cards"></div>
+</section>
+</main>
+
+<div id="player">
+  <button class="play pp" id="pl-pp" title="Play / pause (space bar)">▶</button>
+  <div id="pl-title"></div>
+  <div id="pl-seek" title="Click to jump"><svg id="pl-wave" viewBox="0 0 300 28" preserveAspectRatio="none"></svg><div id="pl-pos"></div></div>
+  <span id="pl-time"></span>
+  <button class="b" id="pl-close" title="Stop">✕</button>
+</div>
+<audio id="audio" preload="auto"></audio>
+<datalist id="stylelist"></datalist>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+async function api(path, body){
+  const r = await fetch(path, body === undefined ? {} : {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)});
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error || r.statusText);
+  return j;
+}
+const CLUB = {ready:["Club-ready","ok"], ready_warn:["Ready, warnings","warn"], convert:["Convert first","info"], not_ready:["Not ready","bad"]};
+const DRIFT = {steady:["Steady","ok"], slight:["Slight drift","warn"], drifting:["Drifting","bad"], "no clear beat":["No clear beat","grey"], error:["Error","grey"]};
+const mmss = s => { if (!s) return ""; s = Math.floor(s); return `${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`; };
+function badge(map, k){ const v = map[k]; return v ? `<span class="badge ${v[1]}">${v[0]}</span>` : `<span class="badge grey">—</span>`; }
+function splitStyles(s){ return (s||"").split(/[;,/]/).map(x=>x.trim()).filter(Boolean); }
+function note(el, msg, err){ el.innerHTML = msg; el.className = "notice on" + (err?" err":""); }
+
+let T = [], byId = {}, PL = [], sel = new Set(), sortK = "artist", sortDir = 1, limit = 500, curPl = null, plSel = new Set();
+const F = {club:new Set(["ready","ready_warn"]), drift:new Set(), fmt:new Set(), style:new Set(), vocal:new Set(), art:new Set()};
+const VOCAL = {vocal:["Vocal"], instrumental:["Instrumental"], unsure:["Not sure"], "not analysed":["Not analysed yet"]};
+const ART = {embedded:["In the file"], folder:["Image in the folder"], missing:["Missing"], "not analysed":["Not analysed yet"]};
+// Camelot: 8A -> sort number; keys that mix: same, ±1 on the wheel, and the A/B partner
+const keySort = c => { const m = /^(\d+)([AB])$/.exec(c||""); return m ? (+m[1])*2 + (m[2]==="B"?1:0) : null; };
+function mixKeys(c){
+  const m = /^(\d+)([AB])$/.exec(c||""); if (!m) return [c];
+  const n = +m[1], l = m[2], w = k => ((k-1+12)%12)+1;
+  return [c, `${w(n-1)}${l}`, `${w(n+1)}${l}`, `${n}${l==="A"?"B":"A"}`];
+}
+function keyCell(t){ return t.key_camelot ? `<span class="key ${t.key_source==="detected"?"det":""}" title="${esc(t.key_name||"")}${t.key_source==="detected"?" (detected)":" (from the file's tag)"}">${esc(t.key_camelot)}</span>` : ""; }
+function energyCell(t){ if (t.energy==null) return ""; let h=""; for (let i=1;i<=10;i++) h += `<i class="${i<=t.energy?"on":""}"></i>`; return `<span class="en" title="Energy ${t.energy}/10">${h}</span> <span class="small muted">${t.energy}</span>`; }
+
+// ---------------- tabs
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("nav button").forEach(x => x.classList.toggle("on", x===b));
+  document.querySelectorAll(".view").forEach(v => v.classList.toggle("on", v.id===b.dataset.v));
+  if (b.dataset.v==="pls") renderPlaylists();
+  if (b.dataset.v==="rev") loadReview();
+  if (b.dataset.v==="scan") pollJob();
+});
+function showTab(v){ document.querySelector(`nav button[data-v="${v}"]`).click(); }
+
+// ---------------- load
+async function load(){
+  const d = await api("/api/library");
+  T = d.tracks; byId = {}; T.forEach(t => { byId[t.id] = t; t._styles = splitStyles(t.style); t._fmt = (t.format||"?").split(" ")[0]; t.key_sort = keySort(t.key_camelot); t._vocal = t.vocal || "not analysed"; t._art = t.artwork || "not analysed"; });
+  $("#target").textContent = d.target ? `Target player: ${d.target}` : "";
+  const ps = d.players || {}, names = Object.keys(ps);
+  if (d.target && !names.includes(d.target)) names.unshift(d.target);
+  $("#cdjsel").innerHTML = names.map(n => { const q = ps[n]; const tip = q ? `${q.formats.join(", ")} · ${q.sample_rates.map(r => r/1000).join("/")} kHz · ${q.bit_depths.join("/")}-bit` : "";
+    return `<option value="${esc(n)}" title="${esc(tip)}" ${n===d.target?"selected":""}>${esc(n)}</option>`; }).join("");
+  $("#cdjsel").dataset.cur = d.target || "";
+  await loadPlaylists();
+  buildFilters(); render();
+  api("/api/releases?status=todo").then(r => $("#c-rev").textContent = r.counts.review + r.counts.matched + r.counts.none);
+}
+async function loadPlaylists(){
+  PL = await api("/api/playlists");
+  $("#c-pls").textContent = PL.length;
+  $("#addto").innerHTML = `<option value="">Add selected to…</option>` + PL.map(p => `<option value="${p.id}">${esc(p.name)} (${p.track_ids.length})</option>`).join("");
+}
+
+function counts(key){ const c = {}; T.forEach(t => { const k = t[key] ?? ""; c[k] = (c[k]||0)+1; }); return c; }
+function checks(el, map, set, cnt, extra){
+  el.innerHTML = Object.keys(map).concat(extra||[]).map(k => `<label class="ck"><input type="checkbox" value="${esc(k)}" ${set.has(k)?"checked":""}> ${map[k]?map[k][0]:esc(k)} <span class="n">${cnt[k]||0}</span></label>`).join("");
+  el.querySelectorAll("input").forEach(i => i.onchange = () => { i.checked ? set.add(i.value) : set.delete(i.value); limit=500; render(); });
+}
+// ---------------- remember filters + sort in this browser
+const FKEY = "filters.v1";
+let restoredKey = "";
+function saveFilters(){
+  const st = {sortK, sortDir, q:$("#q").value, bmin:$("#bmin").value, bmax:$("#bmax").value, emin:$("#emin").value, emax:$("#emax").value,
+    key:$("#f-key").value || restoredKey, keymix:$("#f-keymix").checked, verified:$("#f-verified").checked};
+  for (const k of Object.keys(F)) st[k] = [...F[k]];
+  try { localStorage.setItem(FKEY, JSON.stringify(st)); } catch (e) {}
+}
+function restoreFilters(){
+  let st = null;
+  try { st = JSON.parse(localStorage.getItem(FKEY) || "null"); } catch (e) { st = null; }
+  if (!st || typeof st !== "object") return;
+  for (const k of Object.keys(F)) if (Array.isArray(st[k])) F[k] = new Set(st[k]);
+  for (const [id, k] of [["#q","q"],["#bmin","bmin"],["#bmax","bmax"],["#emin","emin"],["#emax","emax"]]) if (typeof st[k] === "string") $(id).value = st[k];
+  if (typeof st.keymix === "boolean") $("#f-keymix").checked = st.keymix;
+  if (typeof st.verified === "boolean") $("#f-verified").checked = st.verified;
+  if (typeof st.key === "string") restoredKey = st.key;
+  if (typeof st.sortK === "string") sortK = st.sortK;
+  if (st.sortDir === 1 || st.sortDir === -1) sortDir = st.sortDir;
+}
+restoreFilters();
+
+function buildFilters(){
+  const dc = counts("drift_class"); dc["not analysed"] = T.filter(t=>!t.drift_class).length;
+  checks($("#f-club"), CLUB, F.club, counts("club"));
+  checks($("#f-drift"), {...DRIFT, "not analysed":["Not analysed yet","grey"]}, F.drift, dc);
+  const fc = {}; T.forEach(t => fc[t._fmt] = (fc[t._fmt]||0)+1);
+  const fm = {}; Object.keys(fc).sort().forEach(k => fm[k] = [k]);
+  checks($("#f-fmt"), fm, F.fmt, fc);
+  checks($("#f-vocal"), VOCAL, F.vocal, counts("_vocal"));
+  checks($("#f-art"), ART, F.art, counts("_art"));
+  const kc = counts("key_camelot"), cur = $("#f-key").value || restoredKey;
+  $("#f-key").innerHTML = `<option value="">Any key</option>` + Object.keys(kc).filter(k=>k && k!=="null").sort((a,b)=>keySort(a)-keySort(b)).map(k => `<option value="${k}" ${k===cur?"selected":""}>${k} (${kc[k]})</option>`).join("");
+  buildStyles();
+}
+function buildStyles(){
+  const sc = {}; T.forEach(t => t._styles.forEach(s => sc[s] = (sc[s]||0)+1));
+  $("#stylelist").innerHTML = Object.keys(sc).sort().map(s => `<option value="${esc(s)}">`).join("");
+  const q = $("#stq").value.toLowerCase();
+  const keys = Object.keys(sc).filter(s => s.toLowerCase().includes(q)).sort((a,b)=> sc[b]-sc[a] || a.localeCompare(b));
+  $("#f-style").innerHTML = keys.map(k => `<label class="ck"><input type="checkbox" value="${esc(k)}" ${F.style.has(k)?"checked":""}> ${esc(k)} <span class="n">${sc[k]}</span></label>`).join("") || `<div class="muted small">No styles yet. Run the Discogs pass in the Scan tab.</div>`;
+  $("#f-style").querySelectorAll("input").forEach(i => i.onchange = () => { i.checked ? F.style.add(i.value) : F.style.delete(i.value); limit=500; render(); });
+}
+$("#stq").oninput = buildStyles;
+["#q","#bmin","#bmax","#emin","#emax"].forEach(s => $(s).oninput = () => { limit=500; render(); });
+$("#f-key").onchange = $("#f-keymix").onchange = () => { restoredKey = ""; limit=500; render(); };
+$("#f-verified").onchange = render;
+$("#reset").onclick = () => { restoredKey = ""; F.club = new Set(["ready","ready_warn"]); F.drift.clear(); F.fmt.clear(); F.style.clear(); F.vocal.clear(); F.art.clear(); $("#f-key").value=""; $("#emin").value=""; $("#emax").value=""; $("#q").value=""; $("#bmin").value=""; $("#bmax").value=""; $("#f-verified").checked=false; buildFilters(); render(); };
+
+function filtered(){
+  const q = $("#q").value.trim().toLowerCase(), bmin = parseFloat($("#bmin").value), bmax = parseFloat($("#bmax").value), ver = $("#f-verified").checked;
+  const emin = parseFloat($("#emin").value), emax = parseFloat($("#emax").value);
+  const kv = $("#f-key").value, keys = kv ? new Set($("#f-keymix").checked ? mixKeys(kv) : [kv]) : null;
+  return T.filter(t => {
+    if (keys && !keys.has(t.key_camelot)) return false;
+    if (!isNaN(emin) && !(t.energy >= emin)) return false;
+    if (!isNaN(emax) && !(t.energy <= emax)) return false;
+    if (F.vocal.size && !F.vocal.has(t._vocal)) return false;
+    if (F.art.size && !F.art.has(t._art)) return false;
+    if (F.club.size && !F.club.has(t.club)) return false;
+    if (F.drift.size && !F.drift.has(t.drift_class || "not analysed")) return false;
+    if (F.fmt.size && !F.fmt.has(t._fmt)) return false;
+    if (F.style.size && !t._styles.some(s => F.style.has(s))) return false;
+    const bpm = t.bpm || t.tag_bpm;
+    if (!isNaN(bmin) && !(bpm >= bmin)) return false;
+    if (!isNaN(bmax) && !(bpm <= bmax)) return false;
+    if (ver && !t.verified) return false;
+    if (q && ![t.artist,t.title,t.release_name,t.d_label,t.tag_label,t.catalog,t.file,t.style].join(" ").toLowerCase().includes(q)) return false;
+    return true;
+  });
+}
+function sorted(list){
+  const k = sortK;
+  return list.slice().sort((a,b) => {
+    let x = a[k], y = b[k];
+    if (k==="artist"){ x = x || a.d_artist || a.file; y = y || b.d_artist || b.file; }
+    if (x==null || x==="") return 1; if (y==null || y==="") return -1;
+    return (typeof x === "number" ? x - y : String(x).localeCompare(String(y), undefined, {numeric:true})) * sortDir;
+  });
+}
+document.querySelectorAll("#tt th[data-k]").forEach(th => th.onclick = () => { const k = th.dataset.k; sortDir = sortK===k ? -sortDir : 1; sortK = k; render(); });
+
+function driftCell(t){
+  if (!t.drift_class) return `<span class="badge grey">—</span>`;
+  return badge(DRIFT, t.drift_class) + (t.grid_off_ms!=null ? ` <span class="muted small">${Math.round(t.grid_off_ms)} ms</span>` : "");
+}
+function rowHtml(t, ck){
+  return `<td><input type="checkbox" ${ck?"checked":""}></td><td class="pb"><button class="play" title="Play">${P.id===t.id && !audio.paused ? "❚❚" : "▶"}</button></td><td>${esc(t.artist || t.d_artist || "")}</td><td>${esc(t.title || t.file)}</td><td class="muted">${esc(t.release_name)}</td><td class="small">${esc(t._styles.join(", "))}</td><td class="num">${(t.bpm||t.tag_bpm) ? (t.bpm||t.tag_bpm).toFixed(1) : ""}</td><td>${keyCell(t)}</td><td>${energyCell(t)}</td><td>${driftCell(t)}</td><td>${badge(CLUB,t.club)}</td><td class="small">${esc(t._fmt)}${t.sample_rate?` ${t.sample_rate/1000}k`:""}${t.bit_depth?`/${t.bit_depth}`:""}${t.bitrate_kbps&&!t.bit_depth?` ${t.bitrate_kbps}k`:""}</td><td class="num">${mmss(t.duration_s)}</td>`;
+}
+let shownList = [];
+function render(){
+  if ($("#f-key").value) restoredKey = "";
+  saveFilters();
+  shownList = sorted(filtered());
+  document.querySelectorAll("#tt th[data-k]").forEach(th => th.classList.toggle("sorted", th.dataset.k===sortK));
+  $("#shown").textContent = `${shownList.length} of ${T.length} tracks · ${sel.size} selected` + (liveJob && liveJob.total ? ` · scanning, ${liveJob.done} of ${liveJob.total} done (new results appear as they finish)` : "");
+  const tb = $("#tt tbody");
+  tb.innerHTML = shownList.slice(0, limit).map(t => `<tr data-id="${t.id}" class="${sel.has(t.id)?"sel":""} ${P.id===t.id?"playing":""}">${rowHtml(t, sel.has(t.id))}</tr>`).join("");
+  $("#more").innerHTML = shownList.length > limit ? `<button class="b">Show ${Math.min(500, shownList.length-limit)} more</button>` : (T.length ? "" : `<div class="empty">No tracks yet. Go to the <b>Scan</b> tab and scan a folder.</div>`);
+  const mb = $("#more button"); if (mb) mb.onclick = () => { limit += 500; render(); };
+  tb.querySelectorAll("tr").forEach(tr => {
+    const id = +tr.dataset.id;
+    tr.querySelector("input").onclick = e => { e.stopPropagation(); e.target.checked ? sel.add(id) : sel.delete(id); tr.classList.toggle("sel", e.target.checked); $("#shown").textContent = `${shownList.length} of ${T.length} tracks · ${sel.size} selected`; };
+    tr.querySelector(".play").onclick = e => { e.stopPropagation(); togglePlay(id); };
+    tr.onclick = () => openTrack(id);
+  });
+}
+$("#selall").onclick = () => { shownList.forEach(t => sel.add(t.id)); render(); };
+$("#hdrck").onchange = e => { shownList.forEach(t => e.target.checked ? sel.add(t.id) : sel.delete(t.id)); render(); };
+$("#selnone").onclick = () => { sel.clear(); $("#hdrck").checked=false; render(); };
+
+// ---------------- player (streams from this Mac; AIFF/ALAC are turned into MP3 on the fly, nothing is saved)
+const audio = $("#audio");
+const P = {id:null, offset:0, dur:0, stream:"direct"};
+function waveSvg(t, cls){
+  const w = t.waveform || [], n = w.length; if (!n) return "";
+  const dur = t.duration_s || 0, H = 70, mid = H/2;
+  const bars = w.map((v,i) => { const a = Math.max(v[0], v[1], v[2]) / 255; const h = Math.max(1, a * (mid-2));
+    const col = v[0] >= v[1] && v[0] >= v[2] ? "var(--bad)" : (v[2] > v[1] ? "var(--info)" : "var(--accent)");
+    return `<rect x="${i}" y="${(mid-h).toFixed(1)}" width="0.8" height="${(2*h).toFixed(1)}" fill="${col}" opacity=".8"/>`; }).join("");
+  const X = s => dur ? s / dur * n : 0;
+  const intro = t.intro_end_s ? `<rect x="0" y="0" width="${X(t.intro_end_s).toFixed(1)}" height="${H}" fill="var(--ok-bg)"/>` : "";
+  const outro = t.outro_start_s ? `<rect x="${X(t.outro_start_s).toFixed(1)}" y="0" width="${(n-X(t.outro_start_s)).toFixed(1)}" height="${H}" fill="var(--ok-bg)"/>` : "";
+  return `<svg class="${cls||"wave"} seekable" data-t0="0" data-t1="${dur}" data-pad="0" viewBox="0 0 ${n} ${H}" preserveAspectRatio="none">${intro}${outro}${bars}</svg>`;
+}
+function miniWave(t){
+  const w = t.waveform || [], n = w.length; if (!n) return "";
+  return w.map((v,i) => { const h = Math.max(1, Math.max(v[0],v[1],v[2]) / 255 * 13); return `<rect x="${(i/n*300).toFixed(1)}" y="${(14-h).toFixed(1)}" width="0.9" height="${(2*h).toFixed(1)}" fill="var(--muted)" opacity=".55"/>`; }).join("");
+}
+const curTime = () => P.offset + (audio.currentTime || 0);
+function playerUI(){
+  const t = byId[P.id];
+  document.body.classList.toggle("hasplayer", !!P.id);
+  if (!P.id) return;
+  $("#pl-pp").textContent = audio.paused ? "▶" : "❚❚";
+  $("#pl-time").textContent = `${mmss(curTime()) || "0:00"} / ${mmss(P.dur)}`;
+  $("#pl-pos").style.left = P.dur ? `${Math.min(100, curTime() / P.dur * 100)}%` : "0";
+  document.querySelectorAll("#tt tbody tr").forEach(tr => { const on = +tr.dataset.id === P.id; tr.classList.toggle("playing", on); const b = tr.querySelector(".play"); if (b) b.textContent = on && !audio.paused ? "❚❚" : "▶"; });
+  const dp = $("#d-play"); if (dp) dp.textContent = (!audio.paused && +$("#drawer").dataset.id === P.id) ? "❚❚ Pause" : "▶ Play";
+}
+async function playAt(id, at){
+  let t = byId[id];
+  if (!t) return;
+  if (P.id !== id){
+    P.id = id; P.dur = t.duration_s || 0; P.stream = t.stream || "direct";
+    $("#pl-title").innerHTML = `<b>${esc(t.title || t.file)}</b> <span class="muted">${esc(t.artist || t.d_artist || "")}</span> ${keyCell(t)}`;
+    $("#pl-wave").innerHTML = "";
+    api(`/api/track/${id}`).then(d => { if (P.id === id){ t.waveform = d.waveform; $("#pl-wave").innerHTML = miniWave(d); } }).catch(()=>{});
+    if (P.stream === "direct"){ P.offset = 0; audio.src = `/api/audio/${id}`; }
+  }
+  at = Math.max(0, at || 0);
+  if (P.stream === "direct"){
+    if (at) { const go = () => { audio.currentTime = at; }; audio.readyState >= 1 ? go() : audio.addEventListener("loadedmetadata", go, {once:true}); }
+  } else {
+    P.offset = at; audio.src = `/api/audio/${id}?t=${at.toFixed(2)}`;
+  }
+  try { await audio.play(); } catch(e){ /* audio.onerror explains what went wrong */ }
+  playerUI();
+}
+function togglePlay(id){
+  if (P.id === id){ audio.paused ? audio.play() : audio.pause(); playerUI(); return; }
+  playAt(id, 0);
+}
+audio.ontimeupdate = audio.onplay = audio.onpause = playerUI;
+audio.onerror = async () => {
+  if (!P.id) return;
+  let msg = "Couldn't play this track. Is its drive plugged in?";
+  try { const r = await fetch(`/api/audio/${P.id}`, {method:"GET", headers:{Range:"bytes=0-1"}}); if (r.status === 404){ const j = await r.json(); msg = j.error === "not found" ? "Playback needs the app restarted after the update: click <b>Quit app</b>, then open <b>Library App</b> again." : esc(j.error); } } catch(e){}
+  note($("#libnote"), msg, true);
+};
+audio.onended = () => { const i = shownList.findIndex(t => t.id === P.id); if (i >= 0 && shownList[i+1]) playAt(shownList[i+1].id, 0); else playerUI(); };
+$("#pl-pp").onclick = () => { if (P.id) togglePlay(P.id); };
+$("#pl-close").onclick = () => { audio.pause(); audio.removeAttribute("src"); audio.load(); P.id = null; playerUI(); document.querySelectorAll("#tt tbody tr.playing").forEach(tr => { tr.classList.remove("playing"); tr.querySelector(".play").textContent = "▶"; }); };
+$("#pl-seek").onclick = e => { if (!P.id || !P.dur) return; const r = e.currentTarget.getBoundingClientRect(); playAt(P.id, (e.clientX - r.left) / r.width * P.dur); };
+document.addEventListener("keydown", e => {
+  if (e.code === "Space" && P.id && !/INPUT|TEXTAREA|SELECT|BUTTON/.test(document.activeElement.tagName)){ e.preventDefault(); togglePlay(P.id); }
+});
+
+// ---------------- track drawer
+function curveSvg(pts, regionsLimit){
+  if (!pts || pts.length < 2) return "";
+  const W = 340, H = 120, P = 18;
+  const t0 = pts[0][0], t1 = pts[pts.length-1][0];
+  const m = Math.max(30, ...pts.map(p => Math.abs(p[1])));
+  const X = t => P + (t - t0) / (t1 - t0 || 1) * (W - 2*P), Y = v => H/2 - v / m * (H/2 - 12);
+  const line = pts.map((p,i) => `${i?"L":"M"}${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join("");
+  const band = 10;
+  return `<svg class="curve seekable" data-t0="${t0}" data-t1="${t1}" data-pad="${P/W}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+    <rect x="${P}" y="${Y(band)}" width="${W-2*P}" height="${Y(-band)-Y(band)}" fill="var(--ok-bg)"/>
+    <line x1="${P}" x2="${W-P}" y1="${H/2}" y2="${H/2}" stroke="var(--line)"/>
+    <path d="${line}" fill="none" stroke="var(--accent)" stroke-width="1.8" vector-effect="non-scaling-stroke"/>
+    <text x="${P}" y="11" font-size="10" fill="var(--muted)">late +${Math.round(m)} ms</text>
+    <text x="${P}" y="${H-3}" font-size="10" fill="var(--muted)">early −${Math.round(m)} ms</text>
+    <text x="${W-P}" y="${H-3}" font-size="10" fill="var(--muted)" text-anchor="end">${mmss(t1)}</text>
+  </svg>`;
+}
+async function openTrack(id){
+  const t = await api(`/api/track/${id}`);
+  const probs = (t.check_problems||"").split("; ").filter(Boolean);
+  const notes = (t.check_notes||"").split("; ").filter(Boolean);
+  const dr = $("#drawer");
+  dr.classList.add("on"); dr.dataset.id = id;
+  dr.innerHTML = `<div style="display:flex;justify-content:space-between;gap:8px"><div><h2>${esc(t.title || t.file)}</h2><div class="muted">${esc(t.artist||"")}</div></div><button class="b" id="dclose">Close</button></div>
+    <div style="margin-top:10px;display:flex;gap:6px;align-items:center;flex-wrap:wrap"><button class="b p" id="d-play">${P.id===t.id && !audio.paused ? "❚❚ Pause" : "▶ Play"}</button> ${badge(CLUB,t.club)} ${t.drift_class?badge(DRIFT,t.drift_class):""} ${keyCell(t)}</div>
+    ${t.waveform ? `<h3 class="muted small" style="margin:14px 0 4px">WAVEFORM <span class="seekhint">· click to play from there</span></h3>` + waveSvg(t) + `<div class="small muted">${[t.intro_s!=null?`Intro ${t.intro_bars} bars (${mmss(t.intro_s)})`:"", t.outro_s!=null?`Outro ${t.outro_bars} bars (${mmss(t.outro_s)})`:""].filter(Boolean).join(" · ") || "No clear intro/outro found."} Shaded = intro / outro (a rough guess).</div>` : ""}
+    ${probs.length ? `<ul class="problems">${probs.map(p=>`<li>${esc(p)}</li>`).join("")}</ul>` : `<p class="muted">No problems found by the check.</p>`}
+    ${t.cdj==="CONVERT" ? `<p><span class="badge info">Won't play on the ${esc($("#target").textContent.replace("Target player: ",""))}</span> ${esc(t.cdj_reason||"")}. It needs converting to AIFF (a later step).</p>`:""}
+    <h3 class="muted small" style="margin:14px 0 4px">TEMPO vs ONE FIXED GRID <span class="seekhint">· click to play from there</span></h3>
+    ${t.drift_curve ? curveSvg(t.drift_curve) + `<p class="small muted">Green band = within 10 ms (you won't hear it). The line is how early/late each part of the track sits against one fixed beatgrid.</p>` : ""}
+    <p>${esc(t.drift_note || (t.drift_class ? "" : "Not analysed yet (scan without --no-drift)."))}</p>
+    <dl>
+      <dt>BPM</dt><dd>${t.bpm ?? ""}${t.bpm_min ? ` <span class="muted">(${t.bpm_min}–${t.bpm_max} by 8-bar stretch)</span>`:""}</dd>
+      <dt>Off the grid</dt><dd>${t.grid_off_ms!=null ? `${t.grid_off_ms} ms (max ${t.grid_max_ms})` : ""}</dd>
+      <dt>Beat wobble</dt><dd>${t.jitter_ms!=null ? `${t.jitter_ms} ms` : ""}</dd>
+      <dt>Key</dt><dd>${t.key_camelot ? `${esc(t.key_camelot)} · ${esc(t.key_name||"")} <span class="muted">(${t.key_source==="tag" ? `from the file's tag “${esc(t.tag_key)}”${t.key_detected && t.key_detected!==t.key_camelot ? `; detection said ${esc(t.key_detected)}`:""}` : "detected, so double-check by ear"})</span>` : `<span class="muted">Not analysed yet</span>`}</dd>
+      <dt>Energy</dt><dd>${t.energy!=null ? `${t.energy}/10` : ""}</dd>
+      <dt>Vocals</dt><dd>${t.vocal ? ({vocal:"Vocal", instrumental:"Instrumental", unsure:"Not sure"}[t.vocal]||t.vocal) + ` <span class="muted">(rough guess)</span>` : ""}</dd>
+      <dt>First downbeat</dt><dd>${t.first_downbeat_s!=null ? `${t.first_downbeat_s.toFixed(2)} s` : ""}</dd>
+      <dt>Artwork</dt><dd>${{embedded:"In the file", folder:"Image in the folder", missing:"<span class='badge warn'>Missing</span>"}[t.artwork]||""}</dd>
+      <dt>Format</dt><dd>${esc(t.format||"")} ${t.sample_rate?t.sample_rate/1000+" kHz":""} ${t.bit_depth?t.bit_depth+"-bit":""} ${t.bitrate_kbps?t.bitrate_kbps+" kbps":""}</dd>
+      <dt>Lossless check</dt><dd>${esc(t.lossless_check||"—")}</dd>
+      <dt>Loudness</dt><dd>${t.lufs!=null?t.lufs+" LUFS":""} ${t.true_peak!=null?" · "+t.true_peak+" dBTP":""}</dd>
+      ${notes.length?`<dt>Notes</dt><dd>${notes.map(esc).join("<br>")}</dd>`:""}
+      <dt>Style</dt><dd><div class="row" style="margin:0"><input type="text" id="d-style" value="${esc(t.style||"")}" placeholder="e.g. Tech House; Minimal" list="stylelist" style="flex:1;width:auto"><button class="b" id="d-style-save">Save</button></div>
+        <div class="small muted" style="margin-top:3px">${{you:"Set by you.", discogs:"From Discogs.", tag:"From the file's genre tag.", "":"No style yet. Type one, or set it for many tracks at once with “Set style for selected”."}[t.style_source||""]}${t.style_source==="you"?` <a href="#" id="d-style-clear">Use the automatic style</a>`:""}</div></dd>
+      <dt>Release</dt><dd>${esc(t.release_name||"")}${t.discogs_url?` · <a href="${esc(t.discogs_url)}" target="_blank" rel="noopener">Discogs</a>`:""}${t.verified?` <span class="badge ok">verified</span>`:""}</dd>
+      <dt>File</dt><dd class="small">${esc(t.path)}</dd>
+    </dl>`;
+  $("#dclose").onclick = () => dr.classList.remove("on");
+  $("#d-play").onclick = () => togglePlay(id);
+  dr.querySelectorAll(".seekable").forEach(el => el.onclick = e => {
+    const r = el.getBoundingClientRect(), pad = +el.dataset.pad || 0;
+    const f = Math.min(1, Math.max(0, ((e.clientX - r.left) / r.width - pad) / (1 - 2*pad)));
+    const t0 = +el.dataset.t0, t1 = +el.dataset.t1;
+    playAt(id, t0 + f * (t1 - t0));
+  });
+  const saveStyle = async (style) => { await api("/api/tracks/style", {track_ids:[id], style}); await load(); openTrack(id); };
+  $("#d-style-save").onclick = () => saveStyle($("#d-style").value);
+  $("#d-style").onkeydown = e => { if (e.key==="Enter") saveStyle($("#d-style").value); };
+  const clr = $("#d-style-clear"); if (clr) clr.onclick = e => { e.preventDefault(); saveStyle(""); };
+}
+
+// ---------------- playlists from Tracks tab
+$("#addbtn").onclick = async () => {
+  const pid = $("#addto").value; if (!pid) return note($("#libnote"), "Pick a playlist in the drop-down first.", true);
+  if (!sel.size) return note($("#libnote"), "Tick some tracks first.", true);
+  await api(`/api/playlists/${pid}/add`, {track_ids:[...sel]}); await loadPlaylists();
+  note($("#libnote"), `Added ${sel.size} track(s).`);
+};
+$("#newpl").onclick = async () => {
+  if (!sel.size) return note($("#libnote"), "Tick some tracks first (or use “Select all shown”).", true);
+  const name = prompt(`Name for the new playlist (${sel.size} tracks):`); if (!name) return;
+  try { await api("/api/playlists", {name, track_ids: sorted(T.filter(t=>sel.has(t.id))).map(t=>t.id)}); await loadPlaylists(); note($("#libnote"), `Playlist “${esc(name)}” created with ${sel.size} track(s). It's in the Playlists tab.`); }
+  catch(e){ note($("#libnote"), esc(e.message), true); }
+};
+$("#setstyle").onclick = async () => {
+  if (!sel.size) return note($("#libnote"), "Tick some tracks first.", true);
+  const style = prompt(`Style for ${sel.size} track(s). Separate several with ; (e.g. Tech House; Minimal). Leave empty to go back to the automatic style.`, "");
+  if (style === null) return;
+  await api("/api/tracks/style", {track_ids:[...sel], style});
+  await load(); note($("#libnote"), style ? `Set “${esc(style)}” on ${sel.size} track(s).` : `Back to the automatic style for ${sel.size} track(s).`);
+};
+$("#bystyle").onclick = async () => {
+  if (!shownList.length) return note($("#libnote"), "No tracks shown.", true);
+  const folder = prompt("Folder name in rekordbox for these style playlists:", "By style"); if (!folder) return;
+  try {
+    const r = await api("/api/export", {by_style:{track_ids: shownList.map(t=>t.id), folder}, filename: folder});
+    note($("#libnote"), exportMsg(r));
+  } catch(e){ note($("#libnote"), esc(e.message), true); }
+};
+function exportMsg(r){
+  let m = `Exported ${r.playlists} playlist(s), ${r.tracks} track(s) to <code>${esc(r.path)}</code>.`;
+  if (r.not_playable) m += ` <strong>${r.not_playable} track(s) won't play on the target CDJ</strong> (FLAC/ALAC/hi-res) until converted.`;
+  if (r.not_ready) m += ` ${r.not_ready} failed the check.`;
+  return m;
+}
+
+// ---------------- Playlists tab
+function renderPlaylists(){
+  $("#pl-items").innerHTML = PL.map(p => `<div class="pl ${curPl===p.id?"on":""}" data-id="${p.id}"><input type="checkbox" data-ck="${p.id}"> <span style="flex:1">${esc(p.name)}</span><span class="muted small">${p.track_ids.length}</span></div>`).join("") || `<div class="muted">No playlists yet. Tick tracks in the Tracks tab and press “New playlist from selection”.</div>`;
+  $("#pl-items").querySelectorAll(".pl").forEach(el => el.onclick = e => { if (e.target.tagName==="INPUT") return; curPl = +el.dataset.id; plSel.clear(); renderPlaylists(); });
+  const p = PL.find(x => x.id===curPl);
+  $("#pl-name").textContent = p ? p.name : "Pick a playlist";
+  const rows = p ? p.track_ids.map(id => byId[id]).filter(Boolean) : [];
+  $("#pl-info").textContent = p ? `${rows.length} tracks · ${mmss(rows.reduce((a,t)=>a+(t.duration_s||0),0))}` + (rows.some(t=>t.cdj==="CONVERT") ? ` · ${rows.filter(t=>t.cdj==="CONVERT").length} need converting for the CDJ` : "") : "";
+  $("#pt tbody").innerHTML = rows.map((t,i) => `<tr data-id="${t.id}" class="${plSel.has(t.id)?"sel":""}"><td><input type="checkbox" ${plSel.has(t.id)?"checked":""}></td><td class="muted">${i+1}</td><td>${esc(t.artist||t.d_artist||"")}</td><td>${esc(t.title||t.file)}</td><td class="muted">${esc(t.release_name)}</td><td class="num">${t.bpm?t.bpm.toFixed(1):""}</td><td>${driftCell(t)}</td><td>${badge(CLUB,t.club)}</td><td class="small">${esc(t._fmt)}</td></tr>`).join("");
+  $("#pt tbody").querySelectorAll("tr").forEach(tr => tr.onclick = () => { const id = +tr.dataset.id; plSel.has(id) ? plSel.delete(id) : plSel.add(id); renderPlaylists(); });
+}
+async function plAction(action, body){ await api(`/api/playlists/${curPl}/${action}`, body||{}); await loadPlaylists(); renderPlaylists(); }
+$("#pl-remove").onclick = () => curPl && plSel.size && plAction("remove", {track_ids:[...plSel]}).then(()=>plSel.clear());
+$("#pl-rename").onclick = () => { if (!curPl) return; const n = prompt("New name:", PL.find(p=>p.id===curPl).name); if (n) plAction("rename", {name:n}).catch(e=>note($("#plnote"), esc(e.message), true)); };
+$("#pl-delete").onclick = () => { if (curPl && confirm("Delete this playlist? (Only the playlist, not the music.)")) plAction("delete").then(()=>{curPl=null; renderPlaylists();}); };
+function move(dir){
+  const p = PL.find(x=>x.id===curPl); if (!p || !plSel.size) return;
+  const ids = p.track_ids.slice();
+  const idx = ids.map((id,i)=>plSel.has(id)?i:-1).filter(i=>i>=0);
+  if (dir<0) idx.forEach(i => { if (i>0 && !plSel.has(ids[i-1])) [ids[i-1],ids[i]] = [ids[i],ids[i-1]]; });
+  else idx.reverse().forEach(i => { if (i<ids.length-1 && !plSel.has(ids[i+1])) [ids[i+1],ids[i]] = [ids[i],ids[i+1]]; });
+  plAction("set", {track_ids: ids});
+}
+$("#pl-up").onclick = () => move(-1); $("#pl-down").onclick = () => move(1);
+$("#pl-all").onclick = () => document.querySelectorAll("#pl-items input").forEach(i=>i.checked=true);
+$("#pl-none").onclick = () => document.querySelectorAll("#pl-items input").forEach(i=>i.checked=false);
+$("#pl-export").onclick = async () => {
+  const ids = [...document.querySelectorAll("#pl-items input:checked")].map(i=>+i.dataset.ck);
+  if (!ids.length && curPl) ids.push(curPl);
+  if (!ids.length) return note($("#plnote"), "Tick the playlists to export.", true);
+  try { const r = await api("/api/export", {playlist_ids: ids, comments: $("#pl-comments").checked, cues: $("#pl-cues").checked}); note($("#plnote"), exportMsg(r)); }
+  catch(e){ note($("#plnote"), esc(e.message), true); }
+};
+
+// ---------------- Review tab
+let RV = {status:"review", list:[]};
+const RVT = {review:"Needs you to pick", matched:"Matched – verify", none:"No match", verified:"Verified"};
+async function loadReview(){
+  const d = await api(`/api/releases?status=${RV.status}`);
+  RV.list = d.releases;
+  $("#c-rev").textContent = d.counts.review + d.counts.matched + d.counts.none;
+  $("#rv-tabs").innerHTML = Object.entries(RVT).map(([k,v]) => `<button class="b ${RV.status===k?"p":""}" data-s="${k}">${v} <span class="count">${d.counts[k]}</span></button>`).join("");
+  $("#rv-tabs").querySelectorAll("button").forEach(b => b.onclick = () => { RV.status = b.dataset.s; loadReview(); });
+  renderReview();
+}
+$("#rv-q").oninput = () => renderReview();
+function renderReview(){
+  const q = $("#rv-q").value.toLowerCase();
+  const list = RV.list.filter(r => !q || (r.name + " " + (r.proposed_name||"")).toLowerCase().includes(q));
+  $("#rv-cards").innerHTML = list.slice(0, 300).map(r => `<div class="card" data-id="${r.id}">
+    <div class="top"><span class="name">${esc(r.name)}</span><span class="muted small">${r.n_tracks} tracks</span>
+      ${r.verified?`<span class="badge ok">verified</span>`:""} ${r.match_status==="review"?`<span class="badge warn">needs you</span>`:""}
+      ${r.confidence?`<span class="muted small">confidence ${r.confidence}</span>`:""}</div>
+    ${r.proposed_name?`<div><span class="arrow">→</span> ${esc(r.proposed_name)} ${r.discogs_url?`· <a href="${esc(r.discogs_url)}" target="_blank" rel="noopener">Discogs ${r.discogs_id}</a>`:""}</div>`:""}
+    ${r.styles?`<div class="small">${esc(r.styles)}${r.label?` · ${esc(r.label)}`:""}</div>`:""}
+    ${r.match_notes?`<div class="small muted">${esc(r.match_notes)}</div>`:""}
+    ${r.track_check?`<div class="small muted">Tracks: ${esc(r.track_check)}</div>`:""}
+    ${(!r.verified && r.candidates.length) ? `<div class="cands">${r.candidates.map(c => `<div class="cand"><button class="b" data-pick="${c.id}">Use this</button> <span>${esc(c.name)}</span> <a class="small" href="https://www.discogs.com/release/${c.id}" target="_blank" rel="noopener">${c.id}</a> <span class="why">${c.confidence} · ${esc(c.why||"")}</span></div>`).join("")}</div>`:""}
+    <div class="row">
+      ${!r.verified && r.discogs_id ? `<button class="b p" data-act="verify">Verify ✓</button>`:""}
+      <input type="text" placeholder="Discogs release number or link" data-in><button class="b" data-act="manual">Use ID</button>
+      ${!r.verified ? `<button class="b" data-act="nomatch">Not on Discogs</button>`:`<button class="b" data-act="unverify">Undo verify</button>`}
+    </div></div>`).join("") || `<div class="empty">Nothing here.</div>`;
+  $("#rv-cards").querySelectorAll(".card").forEach(card => {
+    const id = card.dataset.id;
+    const go = async (action, body) => {
+      try { await api(`/api/releases/${id}/${action}`, body||{}); await loadReview(); load(); }
+      catch(e){ note($("#rvnote"), esc(e.message), true); }
+    };
+    card.querySelectorAll("[data-pick]").forEach(b => b.onclick = () => go("pick", {discogs_id: b.dataset.pick}));
+    card.querySelectorAll("[data-act]").forEach(b => b.onclick = () => {
+      const a = b.dataset.act;
+      if (a==="manual") return go("pick", {discogs_id: card.querySelector("[data-in]").value});
+      go(a);
+    });
+  });
+}
+$("#rv-bulk").onclick = async () => {
+  const q = $("#rv-q").value.toLowerCase();
+  const list = RV.list.filter(r => r.match_status==="matched" && !r.verified && r.discogs_id && (r.confidence||0) >= 90 && (!q || r.name.toLowerCase().includes(q)));
+  if (!list.length) return note($("#rvnote"), "No matched releases at 90% or more in this view.", true);
+  if (!confirm(`Verify ${list.length} release(s) with confidence 90% or more?`)) return;
+  for (const r of list) await api(`/api/releases/${r.id}/verify`, {});
+  note($("#rvnote"), `Verified ${list.length} release(s).`); loadReview();
+};
+
+// ---------------- Scan / jobs
+let jobTimer = null, lastStatus = null, lastLibLoad = 0, lastDone = -1, liveJob = null;
+document.querySelectorAll("[data-pick]").forEach(b => { if (b.closest("#scan")) b.onclick = async () => {
+  b.disabled = true;
+  try { const r = await api("/api/pick_folder", {}); if (r.path) { $("#"+b.dataset.pick).value = r.path; } }
+  catch(e){ note($("#scnote"), esc(e.message), true); }
+  b.disabled = false;
+};});
+async function startJob(path, body){
+  try { const r = await api(path, body); lastStatus = "running"; renderJob(r.job); pollJob(); }
+  catch(e){ note($("#scnote"), esc(e.message), true); }
+}
+$("#sc-go").onclick = () => startJob("/api/job/scan", {folder: $("#sc-folder").value, drift: $("#sc-drift").checked});
+$("#dg-go").onclick = () => startJob("/api/job/discogs", {folder: $("#dg-folder").value, usb_csv: $("#dg-usb").checked, search: $("#dg-search").checked});
+$("#jc-cancel").onclick = () => api("/api/job/cancel", {}).then(pollJob);
+const JS = {running:"Running…", finished:"Finished", failed:"Stopped with an error (see Details)", cancelled:"Cancelled. Run it again any time: it carries on where it stopped.",
+  drive_lost:"Stopped: the drive disappeared (unplugged, or the Mac went to sleep). Everything so far is saved. Plug it back in and press Scan again: it carries on from there."};
+function renderJob(j){
+  const card = $("#jobcard"), pill = $("#jobpill");
+  if (!j){ card.style.display="none"; pill.classList.remove("on"); return; }
+  const pct = j.total ? Math.round(100*j.done/j.total) : (j.status==="finished" ? 100 : 0);
+  card.style.display = "block";
+  $("#jc-title").textContent = j.label;
+  $("#jc-bar").style.width = pct + "%";
+  $("#jc-status").innerHTML = `${JS[j.status]||j.status}${j.total?` · ${j.done} of ${j.total} (${pct}%)`:""}`;
+  $("#jc-eta").textContent = j.status==="running" ? (j.eta || `${Math.floor(j.elapsed/60)}:${String(j.elapsed%60).padStart(2,"0")} so far`) : "";
+  $("#jc-stage").textContent = j.stage || "";
+  $("#jc-log").textContent = j.lines.join("\n");
+  $("#jc-cancel").style.display = j.status==="running" ? "" : "none";
+  pill.classList.toggle("on", j.status==="running");
+  $("#jp-text").textContent = `${j.kind==="scan"?"Scanning":"Discogs"} ${j.total ? `${j.done} / ${j.total}` : `${pct}%`}`;
+  $("#jp-bar").style.width = pct + "%";
+}
+let chipsDone = false;
+async function pollJob(){
+  clearTimeout(jobTimer);
+  const r = await api("/api/job");
+  if (!chipsDone){
+    chipsDone = true;
+    document.querySelectorAll(".chips").forEach(c => {
+      c.innerHTML = r.folders.map(f => `<button class="chip" data-path="${esc(f.path)}" title="${esc(f.note)}">${esc(f.path.split("/").pop() || f.path)} <span class="muted">· ${esc(f.note)}</span></button>`).join("");
+      c.querySelectorAll(".chip").forEach(ch => ch.onclick = () => $("#"+c.dataset.for).value = ch.dataset.path);
+    });
+    const first = r.folders.find(f => f.note==="drive") || r.folders[0];
+    if (first){ if (!$("#sc-folder").value) $("#sc-folder").value = first.path; if (!$("#dg-folder").value) $("#dg-folder").value = first.path; }
+    if (!r.usb_csv){ $("#dg-usb").checked = false; $("#dg-usb-wrap").style.display = "none"; }
+  }
+  if (r.tools_problem){ note($("#toolsnote"), `<strong>Scanning can't work yet.</strong> ${esc(r.tools_problem)}`, true); $("#sc-go").disabled = true; }
+  else { $("#toolsnote").className = "notice"; $("#sc-go").disabled = false; }
+  renderJob(r.job);
+  const st = r.job && r.job.status;
+  if (st === "running"){
+    jobTimer = setTimeout(pollJob, 1000);
+    // results are saved track by track: pull them into the Tracks tab every few seconds
+    if (Date.now() - lastLibLoad > 5000 && r.job.done !== lastDone){ lastDone = r.job.done; lastLibLoad = Date.now(); load(); }
+  }
+  liveJob = st === "running" ? r.job : null;
+  if (lastStatus === "running" && st !== "running"){
+    load();   // fresh results into the Tracks / Review tabs
+    if (st === "finished") note($("#scnote"), r.job.kind==="scan" ? "Done. Your tracks are in the Tracks tab." : "Done. Check the Discogs review tab for anything that needs you.");
+  }
+  lastStatus = st;
+}
+$("#jobpill").onclick = () => showTab("scan");
+$("#quit").onclick = async () => {
+  const r = await api("/api/job");
+  const running = r.job && r.job.status==="running";
+  if (!confirm(running ? "A scan is still running. Quit anyway? (It carries on where it stopped next time.)" : "Quit the app? Your library and playlists are saved.")) return;
+  try { await api("/api/shutdown", {}); } catch(e){}
+  document.body.innerHTML = `<div class="empty"><h2>The app has stopped.</h2><p>You can close this tab. Open it again with “Library App” in your project folder or Dock.</p></div>`;
+};
+
+// ---------------- target player picker (club-ready is recalculated from stored results, no rescan)
+$("#cdjsel").onchange = async e => {
+  const sel = e.target, want = sel.value;
+  sel.disabled = true;
+  try {
+    const r = await api("/api/player", {target: want});
+    await load();
+    note($("#libnote"), `Target player is now ${esc(r.target)}. Club-ready was recalculated: ${r.changed} of ${r.tracks} tracks changed.`);
+  } catch (err) {
+    sel.value = sel.dataset.cur || "";
+    note($("#libnote"), `Couldn't change the player: ${esc(err.message)}`, true);
+  } finally { sel.disabled = false; }
+};
+
+// ---------------- resizable columns (drag a header's right edge; double-click it to reset; widths are remembered in this browser)
+function makeResizable(table, store){
+  const ths = [...table.tHead.rows[0].cells];
+  const key = (th, i) => th.dataset.k || "c" + i;
+  const fixedCols = ths.map(th => !!th.style.width);   // checkbox and play columns stay as they are
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem(store) || "{}") || {}; } catch (e) { saved = {}; }
+  const save = () => { try { localStorage.setItem(store, JSON.stringify(saved)); } catch (e) {} };
+  const sizeTable = () => { table.style.width = ths.reduce((s, th) => s + (parseFloat(th.style.width) || 0), 0) + "px"; };
+  const fix = () => {
+    if (table.classList.contains("fixed")) return;
+    const ws = ths.map(th => th.getBoundingClientRect().width);
+    ths.forEach((th, i) => { th.style.width = Math.round(fixedCols[i] ? (ws[i] || parseFloat(th.style.width)) : (saved[key(th, i)] || ws[i] || 80)) + "px"; });
+    table.classList.add("fixed");
+    sizeTable();
+  };
+  const orig = ths.map(th => th.style.width);
+  const reset = () => {
+    saved = {}; save();
+    table.classList.remove("fixed"); table.style.width = "";
+    ths.forEach((th, i) => { th.style.width = orig[i]; });
+  };
+  ths.forEach((th, i) => {
+    if (fixedCols[i]) return;
+    const h = document.createElement("span"); h.className = "rz"; h.title = "Drag to resize. Double-click to reset all columns.";
+    th.appendChild(h);
+    h.addEventListener("click", e => e.stopPropagation());
+    h.addEventListener("dblclick", e => { e.stopPropagation(); reset(); });
+    h.addEventListener("mousedown", e => {
+      e.preventDefault(); e.stopPropagation();
+      fix();
+      const x0 = e.clientX, w0 = th.getBoundingClientRect().width;
+      h.classList.add("on"); document.body.classList.add("resizing");
+      const move = ev => { th.style.width = Math.max(40, Math.round(w0 + ev.clientX - x0)) + "px"; sizeTable(); };
+      const up = () => {
+        document.removeEventListener("mousemove", move); document.removeEventListener("mouseup", up);
+        h.classList.remove("on"); document.body.classList.remove("resizing");
+        ths.forEach((t, j) => { if (!fixedCols[j]) saved[key(t, j)] = parseFloat(t.style.width); });
+        save();
+      };
+      document.addEventListener("mousemove", move); document.addEventListener("mouseup", up);
+    });
+  });
+  return { applySaved: () => { if (Object.keys(saved).length) fix(); } };
+}
+const ttResize = makeResizable($("#tt"), "colwidths.tracks");
+
+Promise.all([fetch("/api/version").then(r => r.ok ? r.json() : null), fetch("/api/job").then(r => r.ok ? r.json() : {}).catch(() => ({}))]).then(([v, j]) => {
+  if (j && j.job && j.job.status === "running") return;   // never ask for a restart in the middle of a scan
+  if (!v || (v.on_disk && v.version !== v.on_disk))
+    document.body.insertAdjacentHTML("afterbegin", `<div class="notice on err" style="margin:0;border-radius:0">An update is installed but the app is still running the old version. Click <b>Quit app</b> (top right), then open <b>Library App</b> again.</div>`);
+}).catch(()=>{});
+load().then(() => { ttResize.applySaved(); pollJob(); if (!T.length) showTab("scan"); }).catch(e => { document.body.insertAdjacentHTML("afterbegin", `<div class="notice on err">Couldn't load: ${esc(e.message)}</div>`); });
+</script>
+</body>
+</html>

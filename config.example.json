@@ -1,0 +1,41 @@
+{
+  "discogs": {
+    "consumer_key": "YOUR_DISCOGS_CONSUMER_KEY",
+    "consumer_secret": "YOUR_DISCOGS_CONSUMER_SECRET",
+    "user_agent": "DJLibraryApp/1.0",
+    "cache_days": 90
+  },
+  "paths": {
+    "quarantine": ""
+  },
+  "target_cdj": "XDJ-1000 mk1",
+  "cdj_profiles": {},
+  "check": {
+    "min_lossy_kbps": 320,
+    "silence_threshold_dbfs": -60,
+    "long_silence_seconds": 3.0,
+    "dc_offset_warn": 0.003,
+    "phase_correlation_warn": -0.1,
+    "workers": 4
+  },
+  "naming": {
+    "folder_template": "[{catalog}] {artist} - {title} [{year}]",
+    "track_template": "{position} {artist} - {title}",
+    "no_catalog": "NOCAT",
+    "various_artists": "Various"
+  },
+  "matching": {
+    "auto_threshold": 75,
+    "min_margin": 5,
+    "candidates_shown": 5,
+    "track_duration_tolerance": 10
+  },
+  "drift": {
+    "steady_ms": 10,
+    "drifting_ms": 25,
+    "loose_jitter_ms": 8,
+    "min_bpm": 70,
+    "max_bpm": 180,
+    "max_minutes": 20
+  }
+}

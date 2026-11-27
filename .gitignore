@@ -1,0 +1,33 @@
+# Private settings (Discogs key and secret)
+config.json
+config.json.bak*
+player.json
+
+# Your library data, reports, logs and caches
+library.db
+library.db-*
+*.sqlite
+reports/
+*.log
+*.csv
+*.xlsx
+
+# Python
+venv/
+.venv/
+__pycache__/
+*.pyc
+
+# Music and test folders
+Test/
+*.mp3
+*.flac
+*.wav
+*.aif
+*.aiff
+*.m4a
+*.alac
+*.ogg
+
+# macOS
+.DS_Store

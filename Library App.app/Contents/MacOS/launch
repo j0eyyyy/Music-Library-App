@@ -1,0 +1,15 @@
+#!/bin/bash
+# Starts the library app in the background and opens it in your browser.
+# Lives inside "Library App.app" in the project folder; works out the project folder from there.
+APP_DIR="$(cd "$(dirname "$0")/../../.." && pwd)"
+cd "$APP_DIR" || exit 1
+# Apps opened from Finder/Dock don't get Terminal's PATH; ffmpeg from Homebrew lives here.
+export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
+LOG="$APP_DIR/reports/app.log"
+mkdir -p "$APP_DIR/reports"
+
+source "$APP_DIR/venv/bin/activate"
+python -c "import numpy" 2>/dev/null || pip install -q numpy >>"$LOG" 2>&1
+echo "=== $(date) starting" >>"$LOG"
+nohup python scripts/app.py >>"$LOG" 2>&1 &
+exit 0
